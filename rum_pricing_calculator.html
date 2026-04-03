@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RUM 가격 시나리오 계산기</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR",
+          sans-serif;
+        font-size: 13px;
+        color: #1a1a1a;
+        background: #fff;
+        padding: 2rem;
+      }
+      h1 {
+        font-size: 16px;
+        font-weight: 500;
+        margin-bottom: 24px;
+      }
+      .layout {
+        display: flex;
+        gap: 32px;
+        align-items: flex-start;
+      }
+      .left {
+        flex: 0 0 230px;
+      }
+      .right {
+        flex: 1;
+      }
+      .section-label {
+        font-size: 10px;
+        font-weight: 600;
+        color: #888;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        padding-bottom: 5px;
+        border-bottom: 0.5px solid #e0e0e0;
+      }
+      .setting-group {
+        margin-bottom: 20px;
+      }
+      .setting-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 5px 0;
+        border-bottom: 0.5px solid #f0f0f0;
+        font-size: 11px;
+        gap: 8px;
+      }
+      .setting-row .key {
+        color: #555;
+      }
+      .setting-row .key.strong {
+        color: #1a1a1a;
+        font-weight: 500;
+      }
+      .setting-row input[type="number"] {
+        width: 84px;
+        text-align: right;
+        font-size: 11.5px;
+        border: 0.5px solid #ddd;
+        border-radius: 4px;
+        padding: 3px 6px;
+        outline: none;
+        color: #1a1a1a;
+        background: #fff;
+      }
+      .setting-row input[type="number"]:focus {
+        border-color: #534ab7;
+      }
+      .purple {
+        color: #534ab7;
+      }
+      .divider-line {
+        height: 0.5px;
+        background: #e0e0e0;
+        margin: 8px 0;
+      }
+
+      table.result {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      table.result th,
+      table.result td {
+        padding: 8px 10px;
+        border-bottom: 0.5px solid #e0e0e0;
+        font-size: 11.5px;
+        vertical-align: middle;
+      }
+      table.result th {
+        font-size: 10.5px;
+        font-weight: 500;
+        color: #666;
+        background: #f7f7f7;
+        text-align: right;
+      }
+      table.result th.lh {
+        text-align: left;
+      }
+      table.result td {
+        text-align: right;
+      }
+      table.result td.lh {
+        text-align: left;
+        font-weight: 500;
+      }
+      .sub {
+        font-size: 10px;
+        color: #888;
+        font-weight: 400;
+        display: block;
+        margin-top: 2px;
+      }
+      .breakdown {
+        font-size: 10px;
+        color: #888;
+        display: block;
+        margin-bottom: 2px;
+      }
+      .divider-col {
+        border-left: 2px solid #ccc !important;
+      }
+      .total-row td {
+        font-weight: 600;
+        border-top: 1px solid #bbb;
+        background: #f9f9f9;
+        font-size: 12px;
+      }
+      .sdk-note td {
+        font-size: 10px;
+        color: #888;
+        background: #fafafa;
+        font-weight: 400;
+      }
+      .diff-cheaper {
+        color: #0f6e56;
+      }
+      .diff-pricier {
+        color: #993c1d;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>RUM 가격 시나리오 비교</h1>
+
+    <div class="layout">
+      <div class="left">
+        <div class="setting-group">
+          <div class="section-label">단가 ($/1,000 세션)</div>
+          <div class="setting-row">
+            <span class="key">Legacy RUM</span
+            ><input type="number" id="p_lrum" value="0.44" step="1" />
+          </div>
+          <div class="setting-row">
+            <span class="key">Legacy RUM + SR</span
+            ><input type="number" id="p_lsr" value="2.00" step="1" />
+          </div>
+          <div class="divider-line"></div>
+          <div class="setting-row">
+            <span class="key purple">RWOL Measure</span
+            ><input type="number" id="p_measure" value="0.15" step="1" />
+          </div>
+          <div class="setting-row">
+            <span class="key purple">RWOL Investigate</span
+            ><input type="number" id="p_inv" value="3.50" step="1" />
+          </div>
+          <div class="setting-row">
+            <span class="key purple">RWOL Session Replay</span
+            ><input type="number" id="p_replay" value="2.80" step="1" />
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="section-label">세션 설정</div>
+          <div class="setting-row">
+            <span class="key strong">월 총 세션 (M)</span
+            ><input type="number" id="s_total" value="20" step="1" min="1" />
+          </div>
+          <div class="setting-row">
+            <span class="key strong">SDK 샘플링 (%)</span
+            ><input
+              type="number"
+              id="s_sdk_pct"
+              value="100"
+              step="1"
+              max="100"
+            />
+          </div>
+          <div class="divider-line"></div>
+          <div class="setting-row">
+            <span class="key">Legacy Replay 비율 (%)</span
+            ><input
+              type="number"
+              id="s_lreplay_pct"
+              value="1"
+              step="1"
+              max="100"
+            />
+          </div>
+          <div class="setting-row">
+            <span class="key purple">RWOL Investigate 비율 (%)<br><span style="font-size:9px;color:#aaa;">Replay 제외 인덱싱 (% of SDK)</span></span
+            ><input type="number" id="s_inv_pct" value="5" step="1" max="100" />
+          </div>
+          <div class="setting-row">
+            <span class="key purple">RWOL Replay 비율 (%)</span
+            ><input
+              type="number"
+              id="s_replay_pct"
+              value="1"
+              step="1"
+              max="100"
+            />
+          </div>
+          <div style="background:#fffde7;border:0.5px solid #ffe082;border-radius:4px;padding:5px 8px;font-size:10px;color:#7a6000;margin-top:2px;">
+            ⚡ Replay 비율은 <b>Investigate 세션 기준</b>으로 계산됩니다<br>(% of Investigate)
+          </div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="section-label" style="margin-bottom: 10px">
+          월별 비용 계산 결과
+        </div>
+        <table class="result">
+          <colgroup>
+            <col style="width: 32%" />
+            <col style="width: 16%" />
+            <col style="width: 26%" />
+            <col style="width: 26%" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="lh">항목</th>
+              <th>세션 수</th>
+              <th>Legacy 비용</th>
+              <th class="divider-col purple">RWOL 비용</th>
+            </tr>
+          </thead>
+          <tbody id="result-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="margin-top:32px;padding:16px 20px;background:#f7f7fb;border:0.5px solid #ddd;border-radius:6px;max-width:860px;">
+      <div style="font-size:10px;font-weight:600;color:#888;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:10px;padding-bottom:5px;border-bottom:0.5px solid #e0e0e0;">RWOL 과금 구조 이해</div>
+      <p style="font-size:11.5px;color:#444;line-height:1.7;margin-bottom:8px;">RWOL은 세 단계로 과금됩니다.</p>
+      <p style="font-size:11.5px;color:#444;line-height:1.7;margin-bottom:6px;"><b>① Measure</b> — SDK가 세션을 수집하는 시점에 결정됩니다 (헤드 샘플링). SDK 샘플링 비율로 수집된 모든 세션에 Measure 단가가 적용됩니다.</p>
+      <p style="font-size:11.5px;color:#444;line-height:1.7;margin-bottom:6px;"><b>② Investigate</b> — 수집된 세션을 Datadog에서 확인한 후 보존 여부를 결정합니다 (테일 샘플링). Retention Filter를 통과한 세션에 Investigate 단가가 추가됩니다.</p>
+      <p style="font-size:11.5px;color:#444;line-height:1.7;margin-bottom:10px;"><b>③ Session Replay</b> — Investigate로 보존된 세션 중 리플레이 녹화가 있는 세션에 Replay 단가가 추가됩니다. Replay 세션은 반드시 <b>Measure + Investigate + Replay</b> 세 항목의 비용이 모두 부과됩니다.</p>
+      <div style="background:#fffde7;border:0.5px solid #ffe082;border-radius:4px;padding:8px 12px;font-size:11px;color:#7a6000;line-height:1.7;">
+        Replay 비율은 Investigate 세션 기준입니다. Investigate 비율 5%, Replay 비율 10%로 설정하면 전체 수집 세션의 5%가 인덱싱되고, 그 중 10% (= 전체의 0.5%)에 리플레이 비용이 추가됩니다.
+      </div>
+    </div>
+
+    <script>
+      const ids = [
+        "p_lrum",
+        "p_lsr",
+        "p_measure",
+        "p_inv",
+        "p_replay",
+        "s_total",
+        "s_sdk_pct",
+        "s_lreplay_pct",
+        "s_inv_pct",
+        "s_replay_pct",
+      ];
+
+      function fmt(n) {
+        return (
+          "$" +
+          n.toLocaleString("en-US", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })
+        );
+      }
+      function fmtP(n) {
+        return (
+          "$" +
+          n.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })
+        );
+      }
+      function fmtN(n) {
+        return n.toLocaleString("en-US");
+      }
+
+      function render() {
+        const p_lrum = parseFloat(document.getElementById("p_lrum").value) || 0;
+        const p_lsr = parseFloat(document.getElementById("p_lsr").value) || 0;
+        const p_measure =
+          parseFloat(document.getElementById("p_measure").value) || 0;
+        const p_inv = parseFloat(document.getElementById("p_inv").value) || 0;
+        const p_replay =
+          parseFloat(document.getElementById("p_replay").value) || 0;
+        const totalM =
+          parseFloat(document.getElementById("s_total").value) || 0;
+        const sdk_pct =
+          parseFloat(document.getElementById("s_sdk_pct").value) || 0;
+        const lreplay_pct =
+          parseFloat(document.getElementById("s_lreplay_pct").value) || 0;
+        const inv_pct =
+          parseFloat(document.getElementById("s_inv_pct").value) || 0;
+        const replay_pct =
+          parseFloat(document.getElementById("s_replay_pct").value) || 0;
+
+        // 모든 세션 수를 실제 세션 수(개)로 계산
+        const totalSessions = totalM * 1000000;
+        const sdkSessions = (totalSessions * sdk_pct) / 100;
+        const lreplaySessions = (sdkSessions * lreplay_pct) / 100;
+        const lnoReplaySessions = sdkSessions - lreplaySessions;
+        const invSessions = (sdkSessions * inv_pct) / 100;
+        const rwolReplaySessions = (invSessions * replay_pct) / 100;
+
+        // 비용 = 단가($/1K) × 세션 수 / 1,000
+        const c_lnoReplay = (p_lrum * lnoReplaySessions) / 1000;
+        const c_lsr = (p_lsr * lreplaySessions) / 1000;
+        const c_measure = (p_measure * sdkSessions) / 1000;
+        const c_inv = (p_inv * invSessions) / 1000;
+        const c_rwol_replay = (p_replay * rwolReplaySessions) / 1000;
+
+        const legacyTotal = c_lnoReplay + c_lsr;
+        const rwolTotal = c_measure + c_inv + c_rwol_replay;
+        const diff = rwolTotal - legacyTotal;
+        const diffPct =
+          legacyTotal > 0 ? Math.abs((diff / legacyTotal) * 100).toFixed(1) : 0;
+        const diffStr =
+          diff < 0
+            ? `<span class="diff-cheaper">▼ ${fmt(Math.abs(diff))} 절감 (${diffPct}%)</span>`
+            : diff > 0
+              ? `<span class="diff-pricier">▲ ${fmt(diff)} 증가 (${diffPct}%)</span>`
+              : "—";
+
+        function fmtS(n) {
+          if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+          if (n >= 1000) return (n / 1000).toFixed(0) + "K";
+          return n.toString();
+        }
+
+        document.getElementById("result-body").innerHTML = `
+      <tr class="sdk-note">
+        <td colspan="4">SDK 샘플링 ${sdk_pct}% 적용 — 월 ${fmtN(Math.round(sdkSessions))}세션 (${fmtS(sdkSessions)}) 실제 수집</td>
+      </tr>
+      <tr>
+        <td class="lh">Legacy RUM<span class="sub">= Measure + Investigate에 대응</span></td>
+        <td>${fmtN(Math.round(lnoReplaySessions))}<br><span class="sub">${fmtS(lnoReplaySessions)}</span></td>
+        <td><span class="breakdown">${fmtP(p_lrum)} × ${fmtN(Math.round(lnoReplaySessions))} / 1,000 =</span>${fmt(c_lnoReplay)}</td>
+        <td class="divider-col">—</td>
+      </tr>
+      <tr>
+        <td class="lh">Legacy RUM with Session Replay<span class="sub">= Measure + Investigate + Session Replay에 대응</span></td>
+        <td>${fmtN(Math.round(lreplaySessions))}<br><span class="sub">${lreplay_pct}% of SDK</span></td>
+        <td><span class="breakdown">${fmtP(p_lsr)} × ${fmtN(Math.round(lreplaySessions))} / 1,000 =</span>${fmt(c_lsr)}</td>
+        <td class="divider-col">—</td>
+      </tr>
+      <tr>
+        <td class="lh purple">Measure (Metric Only)<span class="sub" style="color:#888;">SDK 수집 세션 전체 ingest</span></td>
+        <td>${fmtN(Math.round(sdkSessions))}<br><span class="sub">SDK ${sdk_pct}%</span></td>
+        <td>—</td>
+        <td class="divider-col purple"><span class="breakdown">${fmtP(p_measure)} × ${fmtN(Math.round(sdkSessions))} / 1,000 =</span>${fmt(c_measure)}</td>
+      </tr>
+      <tr>
+        <td class="lh purple">Investigate<span class="sub" style="color:#888;">Retention Filter 인덱싱 (Replay 세션 포함)</span></td>
+        <td>${fmtN(Math.round(invSessions))}<br><span class="sub">${inv_pct}% of Measure</span></td>
+        <td>—</td>
+        <td class="divider-col purple"><span class="breakdown">${fmtP(p_inv)} × ${fmtN(Math.round(invSessions))} / 1,000 =</span>${fmt(c_inv)}</td>
+      </tr>
+      <tr>
+        <td class="lh purple">Session Replay<span class="sub" style="color:#888;">리플레이 있는 인덱싱 세션</span></td>
+        <td>${fmtN(Math.round(rwolReplaySessions))}<br><span class="sub">${replay_pct}% of Investigate</span></td>
+        <td>—</td>
+        <td class="divider-col purple"><span class="breakdown">${fmtP(p_replay)} × ${fmtN(Math.round(rwolReplaySessions))} / 1,000 =</span>${fmt(c_rwol_replay)}</td>
+      </tr>
+      <tr class="total-row">
+        <td class="lh">월 합계</td>
+        <td></td>
+        <td>${fmt(legacyTotal)}</td>
+        <td class="divider-col purple">${fmt(rwolTotal)}&nbsp;&nbsp;${diffStr}</td>
+      </tr>
+    `;
+      }
+
+      ids.forEach((id) =>
+        document.getElementById(id).addEventListener("input", render),
+      );
+      render();
+    </script>
+  </body>
+</html>
